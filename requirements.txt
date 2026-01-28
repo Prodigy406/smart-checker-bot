@@ -1,0 +1,5 @@
+python-telegram-bot
+web3
+eth_account
+solana
+solders
