@@ -1,0 +1,223 @@
+{
+  "app_name": "الصافرة (The Whistle)",
+  "personality": "7 Dark-First Utility with 6 Glass / Luxe premium surfaces",
+  "personality_one_liner": "A premium, live-data command center that blends athletic utility with cinematic glass surfaces for an immersive football experience.",
+  "color": {
+    "light": {
+      "surface": "#F8FAFC",
+      "onSurface": "#0F172A",
+      "surfaceSecondary": "#FFFFFF",
+      "onSurfaceSecondary": "#475569",
+      "surfaceTertiary": "#F1F5F9",
+      "onSurfaceTertiary": "#64748B",
+      "surfaceInverse": "#050914",
+      "onSurfaceInverse": "#F8FAFC",
+      "brand": "#00E676",
+      "brandPrimary": "#00C853",
+      "onBrandPrimary": "#FFFFFF",
+      "brandSecondary": "#10B981",
+      "onBrandSecondary": "#FFFFFF",
+      "brandTertiary": "#D1FAE5",
+      "onBrandTertiary": "#064E3B",
+      "success": "#10B981",
+      "onSuccess": "#FFFFFF",
+      "warning": "#F59E0B",
+      "onWarning": "#FFFFFF",
+      "error": "#EF4444",
+      "onError": "#FFFFFF",
+      "info": "#3B82F6",
+      "onInfo": "#FFFFFF",
+      "border": "#E2E8F0",
+      "borderStrong": "#CBD5E1",
+      "divider": "#E2E8F0"
+    },
+    "dark": {
+      "surface": "#050914",
+      "onSurface": "#F8FAFC",
+      "surfaceSecondary": "#0F172A",
+      "onSurfaceSecondary": "#94A3B8",
+      "surfaceTertiary": "#1E293B",
+      "onSurfaceTertiary": "#CBD5E1",
+      "surfaceInverse": "#F8FAFC",
+      "onSurfaceInverse": "#0F172A",
+      "brand": "#00E676",
+      "brandPrimary": "#00E676",
+      "onBrandPrimary": "#022C22",
+      "brandSecondary": "#10B981",
+      "onBrandSecondary": "#022C22",
+      "brandTertiary": "#064E3B",
+      "onBrandTertiary": "#6EE7B7",
+      "success": "#10B981",
+      "onSuccess": "#022C22",
+      "warning": "#F59E0B",
+      "onWarning": "#451A03",
+      "error": "#EF4444",
+      "onError": "#450A0A",
+      "info": "#3B82F6",
+      "onInfo": "#EFF6FF",
+      "border": "#1E293B",
+      "borderStrong": "#334155",
+      "divider": "#1E293B"
+    }
+  },
+  "typography": {
+    "displayFontFamily": "Tajawal",
+    "textFontFamily": "IBMPlexSansArabic",
+    "numericFontFamily": "BebasNeue",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Use logical spacing (paddingStart, paddingEnd, marginStart, marginEnd) instead of Left/Right to ensure automatic RTL flipping. Keep dense but breathable layouts for live stats.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 6,
+    "md": 12,
+    "lg": 20,
+    "pill": 999
+  },
+  "shadow_tier": "0",
+  "navigation": "bottom_tabs",
+  "icon_set": "Phosphor",
+  "glassmorphism": {
+    "enabled": true,
+    "do's": [
+      "Use glass on bottom tab bar, sticky headers, and floating filter chips.",
+      "Apply frosted glass overlay on the hero match card sitting on top of the stadium backdrop.",
+      "Ensure text on glass is fully readable by adding a translucent tinted base underneath (≥75% opacity of surface in dark mode)."
+    ],
+    "dont's": [
+      "Never blur body text regions, form fields, or standard list rows.",
+      "Do not use glass for empty states or standard error alerts."
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Home",
+      "purpose": "Dashboard offering personalized feed, top live matches, and latest news.",
+      "states": {
+        "loading": "Centered spinner with 'جاري التحميل...' text",
+        "empty": "Illustration of an empty pitch with 'لا توجد مباريات حالياً' and a refresh CTA",
+        "error": "Readable error message 'حدث خطأ في جلب البيانات' + Retry button"
+      },
+      "layout": "Hero Section (Top): Full-width stadium background image with a vertical gradient scrim (transparent to ≥70% surfaceInverse). A horizontally scrolling list of 'Top Matches' glass cards sits on top of this area. Below Hero: 'Latest News' section (vertical list of image-leading cards) and 'Favorite Leagues' quick access row."
+    },
+    {
+      "name": "Matches",
+      "purpose": "Comprehensive match center with Live, Upcoming, and Finished tabs grouped by league.",
+      "states": {
+        "loading": "Skeleton rows of match cards",
+        "empty": "Icon + 'لا توجد مباريات لهذا اليوم' + Browse other days CTA",
+        "error": "Error icon + message + Retry button"
+      },
+      "layout": "Top: Sticky header with Date selector and sticky Filter Chips (Live, Upcoming, Finished). Content: SectionList grouped by League. League headers are sticky. Match rows are dense, utility-focused cards (surfaceSecondary) showing Team A vs Team B with score/time in the center."
+    },
+    {
+      "name": "Match Detail",
+      "purpose": "Deep dive into a specific match (Lineups, Events, Stats).",
+      "states": {
+        "loading": "Spinner",
+        "empty": "N/A",
+        "error": "Error message + Retry"
+      },
+      "layout": "Hero: Massive score display with Team Crests on either side. Segmented control (Lineups, Stats, Events) pinning to top on scroll. Events tab uses a vertical timeline. Stats tab uses horizontal progress bars (right-to-left fill for Team A, left-to-right for Team B)."
+    },
+    {
+      "name": "News",
+      "purpose": "Feed of football articles and highlights.",
+      "states": {
+        "loading": "Skeleton cards",
+        "empty": "Icon + 'لا توجد أخبار' + Refresh",
+        "error": "Error message + Retry"
+      },
+      "layout": "Grid/List hybrid. First item is a featured large card (image background + scrim + text overlay). Subsequent items are standard row cards (image trailing, text leading). Sticky horizontal filter chips for categories."
+    },
+    {
+      "name": "Stats",
+      "purpose": "Leaderboards for top scorers, assists, and league standings.",
+      "states": {
+        "loading": "Spinner",
+        "empty": "No stats available",
+        "error": "Error + Retry"
+      },
+      "layout": "Segmented control for Leagues. Table-like dense rows. Player rows include a small circular avatar (or initials), name, team crest, and the metric right-aligned (or left-aligned in RTL to follow layout)."
+    },
+    {
+      "name": "Settings",
+      "purpose": "User preferences, team notifications, language and theme toggles.",
+      "states": {
+        "loading": "Spinner",
+        "empty": "N/A",
+        "error": "N/A"
+      },
+      "layout": "Standard grouped list (surfaceSecondary rows with border/divider). Switches for notifications. Segmented control for AR/EN language toggle. Theme toggle."
+    }
+  ],
+  "components": {
+    "match_card": {
+      "live": "surfaceSecondary bg, score in brandPrimary, blinking dot indicator next to time. Dense layout.",
+      "upcoming": "surfaceSecondary bg, match time in center (onSurfaceSecondary).",
+      "finished": "surfaceSecondary bg, final score in onSurface, slightly muted opacity for the losing team."
+    },
+    "score_strip_chip": {
+      "description": "Small pill showing live minute and score, used in headers or sticky alerts. Background: brandTertiary, Text: brandPrimary."
+    },
+    "filter_chips": {
+      "description": "Sticky horizontal scroll. Height 36pt, Gap 8pt. Active: brandPrimary bg, onBrandPrimary text. Inactive: surfaceTertiary bg, onSurface text."
+    }
+  },
+  "images": {
+    "hero_stadium": {
+      "url": "https://images.pexels.com/photos/1657324/pexels-photo-1657324.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "dark": "https://images.pexels.com/photos/35898730/pexels-photo-35898730.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Wide angle view of a football stadium at sunset/night"
+    },
+    "real_madrid_jersey_fallback": {
+      "url": "https://images.pexels.com/photos/10095952/pexels-photo-10095952.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Real Madrid jersey"
+    },
+    "mo_salah_mural": {
+      "url": "https://images.unsplash.com/photo-1770631070032-96792c844e73?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTB8MHwxfHNlYXJjaHwxfHxNb2hhbWVkJTIwU2FsYWglMjBMaXZlcnBvb2wlMjBmb290YmFsbCUyMHBsYXllcnxlbnwwfHx8fDE3ODI1ODExNjZ8MA&ixlib=rb-4.1.0&q=85",
+      "alt": "Mo Salah mural"
+    },
+    "brand_logos_instruction": {
+      "url": "fallback",
+      "alt": "Use real PNG logos for teams. If unavailable, use Initials in a tinted circle. Query: 'Team Name logo png'."
+    }
+  },
+  "instructions_to_main_agent": [
+    "CRITICAL RTL SUPPORT: Use logical spacing properties (`paddingStart`, `paddingEnd`, `marginStart`, `marginEnd`, `borderStartWidth`) instead of Left/Right everywhere. React Native flips `flexDirection: row` automatically in RTL, so design naturally.",
+    "RTL MIRRORING: Back arrows must point Right (→) in Arabic mode. Swipe gestures must be mirrored. Do NOT mirror clocks, media play buttons, or Western numbers (123 stays 123).",
+    "TYPOGRAPHY: Use 'Tajawal' for all Arabic headings/UI text, and 'IBMPlexSansArabic' for body. If possible, strictly use condensed Latin fonts like 'Bebas Neue' or 'Barlow Condensed' for purely numeric score displays (e.g., 2 - 1) to give it a premium sports broadcast feel.",
+    "HERO SCRIM (ZERO TOLERANCE): Any image (like the stadium backdrop) sitting behind text MUST have a top-to-bottom linear gradient scrim (transparent to ≥70% surfaceInverse) to ensure contrast.",
+    "COLORS: Stick to the defined dark blue (obsidian/slate) and vibrant pitch green palette. No purple, indigo, or random blues. The app should feel like a high-end sports tracking utility.",
+    "TEAM LOGOS: Always attempt to fetch real team logos via image_selector_tool. If unavailable, use a fallback circle with the team's initials (max 3 letters) on a brandTertiary background.",
+    "STICKY CTA/HEADERS: Ensure league headers in the Matches tab are sticky. Use glassmorphism for sticky header backgrounds that overlap scrollable lists.",
+    "HAPTICS: Add subtle haptic feedback (impactLight) to tab changes, filter chip selections, and notification toggles.",
+    "Use the Western Arabic numerals (0-9) as they are the standard for most modern tech and sports apps in the region, keeping them left-to-right aligned even in RTL text."
+  ]
+}
