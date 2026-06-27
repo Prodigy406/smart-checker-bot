@@ -7,6 +7,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { useIconFonts } from "@/src/hooks/use-icon-fonts";
 import { AppProvider } from "@/src/context/AppContext";
+import { FavoritesProvider } from "@/src/context/FavoritesContext";
 
 LogBox.ignoreAllLogs(true);
 
@@ -27,8 +28,10 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <AppProvider>
-          <StatusBar barStyle="light-content" />
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#050914" } }} />
+          <FavoritesProvider>
+            <StatusBar barStyle="light-content" />
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#050914" } }} />
+          </FavoritesProvider>
         </AppProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

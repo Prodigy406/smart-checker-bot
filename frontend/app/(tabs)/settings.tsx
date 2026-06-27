@@ -3,9 +3,35 @@ import { View, Text, StyleSheet, ScrollView, Pressable, Switch } from "react-nat
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useApp } from "@/src/context/AppContext";
+import { useFavorites } from "@/src/context/FavoritesContext";
+import { useRouter } from "expo-router";
 
 export default function SettingsScreen() {
   const { colors, t, language, setLanguage, theme, setTheme, isRTL } = useApp();
+  const fav = useFavorites();
+  const router = useRouter();
+
+  const NavRow = ({ icon, label, badge, onPress, testID }: { icon: any; label: string; badge?: string; onPress: () => void; testID?: string }) => (
+    <Pressable
+      onPress={onPress}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.row,
+        { backgroundColor: colors.surfaceSecondary, borderColor: colors.border, flexDirection: isRTL ? "row-reverse" : "row", opacity: pressed ? 0.85 : 1 },
+      ]}
+    >
+      <View style={[styles.iconWrap, { backgroundColor: colors.surfaceTertiary }]}>
+        <Ionicons name={icon} size={18} color={colors.brandPrimary} />
+      </View>
+      <Text style={[styles.rowLabel, { color: colors.onSurface, textAlign: isRTL ? "right" : "left" }]}>{label}</Text>
+      {badge ? (
+        <View style={[styles.badge, { backgroundColor: colors.brandPrimary }]}>
+          <Text style={{ color: colors.onBrandPrimary, fontSize: 11, fontWeight: "900" }}>{badge}</Text>
+        </View>
+      ) : null}
+      <Ionicons name={isRTL ? "chevron-back" : "chevron-forward"} size={18} color={colors.onSurfaceTertiary} />
+    </Pressable>
+  );
 
   const Row = ({ icon, label, right, testID }: { icon: any; label: string; right?: React.ReactNode; testID?: string }) => (
     <View
@@ -45,6 +71,22 @@ export default function SettingsScreen() {
             <Text style={{ color: colors.onSurfaceSecondary, fontSize: 12, marginTop: 2 }}>{t("tagline")}</Text>
           </View>
         </View>
+
+        <Section title={t("favorites")}>
+          <NavRow
+            icon="star"
+            label={t("favoriteTeams") + " & " + t("favoriteLeagues")}
+            badge={fav.hasFavorites ? String(fav.teams.length + fav.leagues.length) : undefined}
+            onPress={() => router.push("/favorites")}
+            testID="nav-favorites"
+          />
+          <NavRow
+            icon="git-compare"
+            label={t("compare")}
+            onPress={() => router.push("/compare")}
+            testID="nav-compare"
+          />
+        </Section>
 
         <Section title={t("appearance")}>
           <Row
@@ -148,4 +190,11 @@ const styles = StyleSheet.create({
   segment: { flexDirection: "row", padding: 3, borderRadius: 999, gap: 2 },
   segmentBtn: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, minWidth: 38, alignItems: "center" },
   aboutCard: { padding: 14, borderRadius: 14, borderWidth: 1 },
+  badge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    minWidth: 24,
+    alignItems: "center",
+  },
 });

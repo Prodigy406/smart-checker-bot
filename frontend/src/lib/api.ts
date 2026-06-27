@@ -98,10 +98,12 @@ async function get<T>(path: string): Promise<T> {
 
 export const api = {
   leagues: () => get<{ leagues: League[] }>("/leagues"),
-  matches: (status?: string, league?: string) => {
+  teams: () => get<{ teams: Team[] }>("/teams"),
+  matches: (status?: string, league?: string, date?: string) => {
     const q = new URLSearchParams();
     if (status) q.set("status", status);
     if (league) q.set("league", league);
+    if (date) q.set("date", date);
     const qs = q.toString();
     return get<{ matches: Match[] }>(`/matches${qs ? `?${qs}` : ""}`);
   },
@@ -113,4 +115,18 @@ export const api = {
   newsItem: (id: string) => get<{ news: NewsItem }>(`/news/${id}`),
   scorers: (league: string) => get<{ league: string; scorers: Scorer[] }>(`/stats/scorers?league=${league}`),
   standings: (league: string) => get<{ league: string; standings: StandingRow[] }>(`/stats/standings?league=${league}`),
+  comparePlayers: (league: string, p1: number, p2: number) =>
+    get<CompareResult>(`/compare/players?league=${league}&p1=${p1}&p2=${p2}`),
+  compareTeams: (league: string, t1: number, t2: number) =>
+    get<CompareResult>(`/compare/teams?league=${league}&t1=${t1}&t2=${t2}`),
+};
+
+export type CompareMetric = { key: string; label_ar: string; label_en: string; a: number; b: number };
+export type CompareResult = {
+  league: string;
+  player_a?: Scorer;
+  player_b?: Scorer;
+  team_a?: StandingRow;
+  team_b?: StandingRow;
+  metrics: CompareMetric[];
 };

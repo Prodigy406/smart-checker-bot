@@ -273,12 +273,15 @@ async def get_leagues():
     return {"leagues": LEAGUES}
 
 @api_router.get("/matches")
-async def get_matches(status: Optional[str] = None, league: Optional[str] = None):
+async def get_matches(status: Optional[str] = None, league: Optional[str] = None, date: Optional[str] = None):
     items = MATCHES
     if status:
         items = [m for m in items if m["status"] == status]
     if league:
         items = [m for m in items if m["league_id"] == league]
+    if date:
+        # date format: YYYY-MM-DD; match by kickoff date (UTC)
+        items = [m for m in items if m["kickoff"][:10] == date]
     return {"matches": [expand_match(m) for m in items]}
 
 @api_router.get("/matches/{match_id}")
@@ -315,6 +318,53 @@ async def get_standings(league: str = "epl"):
 @api_router.get("/teams")
 async def get_teams():
     return {"teams": list(TEAMS.values())}
+
+@api_router.get("/compare/players")
+async def compare_players(league: str, p1: int = 0, p2: int = 1):
+    rows = TOP_SCORERS.get(league, [])
+    if len(rows) < 2:
+        raise HTTPException(404, "Not enough players")
+    p1 = max(0, min(p1, len(rows) - 1))
+    p2 = max(0, min(p2, len(rows) - 1))
+    if p1 == p2:
+        p2 = (p1 + 1) % len(rows)
+    a, b = rows[p1], rows[p2]
+    return {
+        "league": league,
+        "player_a": {**a, "team_obj": expand_team(a["team"])},
+        "player_b": {**b, "team_obj": expand_team(b["team"])},
+        "metrics": [
+            {"key": "goals", "label_ar": "أهداف", "label_en": "Goals", "a": a["goals"], "b": b["goals"]},
+            {"key": "assists", "label_ar": "تمريرات حاسمة", "label_en": "Assists", "a": a["assists"], "b": b["assists"]},
+            {"key": "matches", "label_ar": "مباريات", "label_en": "Matches", "a": a["matches"], "b": b["matches"]},
+            {"key": "gpm", "label_ar": "هدف/مباراة", "label_en": "Goals/Match", "a": round(a["goals"]/max(a["matches"],1), 2), "b": round(b["goals"]/max(b["matches"],1), 2)},
+        ],
+    }
+
+@api_router.get("/compare/teams")
+async def compare_teams(league: str, t1: int = 0, t2: int = 1):
+    rows = STANDINGS.get(league, [])
+    if len(rows) < 2:
+        raise HTTPException(404, "Not enough teams")
+    t1 = max(0, min(t1, len(rows) - 1))
+    t2 = max(0, min(t2, len(rows) - 1))
+    if t1 == t2:
+        t2 = (t1 + 1) % len(rows)
+    a, b = rows[t1], rows[t2]
+    return {
+        "league": league,
+        "team_a": {**a, "team_obj": expand_team(a["team"])},
+        "team_b": {**b, "team_obj": expand_team(b["team"])},
+        "metrics": [
+            {"key": "points", "label_ar": "نقاط", "label_en": "Points", "a": a["points"], "b": b["points"]},
+            {"key": "won", "label_ar": "فوز", "label_en": "Won", "a": a["won"], "b": b["won"]},
+            {"key": "drawn", "label_ar": "تعادل", "label_en": "Drawn", "a": a["drawn"], "b": b["drawn"]},
+            {"key": "lost", "label_ar": "خسارة", "label_en": "Lost", "a": a["lost"], "b": b["lost"]},
+            {"key": "gf", "label_ar": "له", "label_en": "Goals For", "a": a["gf"], "b": b["gf"]},
+            {"key": "ga", "label_ar": "عليه", "label_en": "Goals Against", "a": a["ga"], "b": b["ga"]},
+            {"key": "gd", "label_ar": "فارق الأهداف", "label_en": "Goal Diff", "a": a["gf"]-a["ga"], "b": b["gf"]-b["ga"]},
+        ],
+    }
 
 # Favorites persisted by device_id
 class FavoritesPayload(BaseModel):

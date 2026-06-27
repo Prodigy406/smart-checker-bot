@@ -8,11 +8,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { useApp } from "@/src/context/AppContext";
 import { api, Match, NewsItem, League } from "@/src/lib/api";
 import { MatchCard } from "@/src/components/MatchCard";
+import { useFavorites } from "@/src/context/FavoritesContext";
 import dayjs from "dayjs";
 
 export default function HomeScreen() {
   const { colors, t, language, isRTL } = useApp();
   const router = useRouter();
+  const fav = useFavorites();
   const [matches, setMatches] = useState<Match[]>([]);
   const [news, setNews] = useState<NewsItem[]>([]);
   const [leagues, setLeagues] = useState<League[]>([]);
@@ -58,6 +60,11 @@ export default function HomeScreen() {
   const heroImg = "https://images.pexels.com/photos/1657324/pexels-photo-1657324.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940";
   const featured = news[0];
 
+  // Personalized: matches involving favorited teams or leagues
+  const personalMatches = fav.hasFavorites
+    ? matches.filter(m => fav.isTeamFav(m.home_team.id) || fav.isTeamFav(m.away_team.id) || fav.isLeagueFav(m.league_id))
+    : [];
+
   return (
     <SafeAreaView style={[{ flex: 1, backgroundColor: colors.surface }]} edges={["top"]} testID="home-screen">
       <ScrollView
@@ -83,6 +90,51 @@ export default function HomeScreen() {
             </View>
           </View>
         </View>
+
+        {/* For You (personalized) */}
+        {fav.hasFavorites && personalMatches.length > 0 && (
+          <>
+            <View style={[styles.sectionHeader, isRTL && { flexDirection: "row-reverse" }]}>
+              <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 8 }}>
+                <Ionicons name="star" size={16} color={colors.brandPrimary} />
+                <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>{t("forYou")}</Text>
+              </View>
+              <Pressable onPress={() => router.push("/favorites")} testID="manage-fav">
+                <Text style={{ color: colors.brandPrimary, fontSize: 13, fontWeight: "700" }}>{t("favorites")}</Text>
+              </Pressable>
+            </View>
+            <FlatList
+              data={personalMatches}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              inverted={isRTL}
+              contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}
+              keyExtractor={(m) => `p-${m.id}`}
+              renderItem={({ item }) => (
+                <View style={{ width: 280 }}>
+                  <MatchCard match={item} onPress={() => router.push(`/match/${item.id}`)} testID={`forme-match-${item.id}`} />
+                </View>
+              )}
+            />
+          </>
+        )}
+
+        {!fav.hasFavorites && (
+          <Pressable
+            onPress={() => router.push("/favorites")}
+            testID="cta-pick-favorites"
+            style={[styles.favCta, { backgroundColor: colors.brandTertiary, borderColor: colors.brandPrimary }]}
+          >
+            <Ionicons name="star" size={20} color={colors.brandPrimary} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.onBrandTertiary, fontSize: 13, fontWeight: "800" }}>{t("selectFavorites")}</Text>
+              <Text style={{ color: colors.onBrandTertiary, fontSize: 11, opacity: 0.85, marginTop: 2 }} numberOfLines={2}>
+                {t("addFavorites")}
+              </Text>
+            </View>
+            <Ionicons name={isRTL ? "chevron-back" : "chevron-forward"} size={20} color={colors.brandPrimary} />
+          </Pressable>
+        )}
 
         {/* Top matches horizontal */}
         <View style={[styles.sectionHeader, isRTL && { flexDirection: "row-reverse" }]}>
@@ -251,4 +303,14 @@ const styles = StyleSheet.create({
   newsRowCat: { fontSize: 10, fontWeight: "900", letterSpacing: 0.5, textTransform: "uppercase" },
   newsRowTitle: { fontSize: 14, fontWeight: "700", lineHeight: 19 },
   newsRowMeta: { fontSize: 11, fontWeight: "600" },
+  favCta: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginHorizontal: 16,
+    marginTop: 8,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
 });
