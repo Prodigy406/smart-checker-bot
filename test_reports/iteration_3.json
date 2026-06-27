@@ -1,0 +1,47 @@
+{
+  "summary": "Iteration 3 (SportAPI7/RapidAPI integration) backend testing — all 14 new tests + 31 regression tests pass (45/45). Verified: /api/admin/api-status reports enabled=true, has_key=true, leagues_mapped=[spl,epl,laliga,seriea,ucl]. /api/stats/standings?league=epl returns 20 real teams (Arsenal top, 85 pts, Arabic 'ارسنال'). /api/stats/standings?league=laliga returns 20 real teams (FC Barcelona top, 94 pts). /api/matches?date=2026-05-03&league=epl returns 3 real sa7- prefixed finished EPL events (e.g., Manchester United 3-2 Liverpool FC). /api/matches?status=live returns 3 real live events. /api/matches/sa7-{id} fetches event detail successfully. Mongo api_cache has 22 cached entries; second standings call completes in ~440ms across the public preview URL. Egyptian league (egy) correctly falls back to 3-team mock (not in LEAGUE_MAP). Top scorers endpoint still serves mock (5 EPL scorers, Haaland top). No _id leakage in any of the 5 standings responses. The previously-logged tz-naive/aware datetime comparison bug in cached_get is already fixed in current code.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/stats/standings?league=ucl", "issue": "SportAPI7 returns 404 for `/unique-tournament/7/season/96518/standings/total` (confirmed in backend.err.log). cached_get returns None → fetch_standings returns None → server falls back to mock, but STANDINGS has no 'ucl' key so client receives standings=[]. ACTION: update LEAGUE_MAP['ucl']['season'] to the current UCL season id, OR add UCL group standings handler (standings[1:] returns groups), OR add a 4-team mock UCL standings entry to provide graceful degradation."},
+      {"endpoint": "/api/matches?status=live", "issue": "When real API returns 0 live events, real_items stays empty (sched skipped because no date) and `if merged:` is False, so items remains mock MATCHES. This is OK but only happens to look correct; document this fallback explicitly or short-circuit to mock when real is enabled but returns empty."},
+      {"endpoint": "services/sportapi7.py", "issue": "`requests.get` is a sync blocking call inside an async route (cached_get). Under concurrent load it will block the FastAPI event loop. Recommend switching to httpx.AsyncClient. Not blocking for current free-tier usage."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration3.py",
+    "/app/backend/tests/test_iteration2.py",
+    "/app/backend/tests/test_alsafara_api.py",
+    "/app/test_reports/pytest/iter3_results.xml"
+  ],
+  "action_items": [
+    "(Optional) Handle UCL group-stage standings — either return rows from standings[1:] (group tables) or expose a separate /api/stats/groups endpoint; current behaviour returns empty array for ucl.",
+    "(Optional) Migrate services/sportapi7.py from sync `requests` to `httpx.AsyncClient` to avoid blocking the FastAPI event loop on cache miss.",
+    "(Optional) When `is_enabled()` and live fetch returns [], decide explicitly: keep mock live matches (current behaviour) vs return [] — currently silently falls back to mock which can confuse users during real-API debugging.",
+    "(Optional) Add a `cached_at` / `source` field on real-API responses (e.g., 'source':'sportapi7') so the frontend can show a 'Powered by …' attribution and a cache-age indicator."
+  ],
+  "critical_code_review_comments": [
+    "services/sportapi7.py is clean (~228 lines), well-scoped: cache layer, mapper helpers, fetchers. TTLs reasonable (live=60s, scheduled=2h, standings=12h, event=120s).",
+    "server.py reached ~466 lines — still under 700 threshold but mock data (LEAGUES/TEAMS/MATCHES/NEWS/TOP_SCORERS/STANDINGS) should be extracted into a `mock_data.py` module before next iteration to keep server.py focused on routing.",
+    "tz-naive vs tz-aware datetime bug in cached_get is already patched (line 47-48 coerces expires_at to UTC). Good fix.",
+    "Real-API ids use 'sa7-{id}' prefix — clean namespace separation from mock ids ('m1'..'m13'). /api/matches/{id} dispatches correctly based on prefix.",
+    "_id is correctly NOT projected from db.api_cache because cached_get returns only doc['data'] (line 50). Verified across 5 standings calls and 1 event detail call — no leakage.",
+    "RAPIDAPI_KEY is committed to /app/backend/.env — acceptable for preview env but should never reach production VCS. Add to .gitignore docs.",
+    "Budget guard missing: there is no monthly request counter in api_cache. If TTLs expire en-masse, the app could blow past 500/month. Consider a daily request counter doc in mongo."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration3.py (new)"
+  ],
+  "success_rate": {"backend": "100% (45/45 — 31 regression + 14 new)", "frontend": "not tested (backend-only request)"},
+  "seed_data_creation": "No new seed data created. Tests reuse api_cache (22 docs, automatically TTL-managed). Favorites tests from prior iterations still use TEST_-prefixed device_ids.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Iteration 3 backend is fully green. SportAPI7 integration is live with real data for EPL/LaLiga/SerieA/SPL standings (each ~20 teams) and EPL scheduled events. Live endpoint is hit successfully (cache TTL 60s). Cache is in db.api_cache (22 docs at last count). Key gaps known: (1) UCL standings = empty array because group-stage table isn't picked up, (2) egy gracefully falls back to mock, (3) scorers & news remain mocked (no real-API counterparts), (4) requests lib is sync inside async — works at low concurrency. RAPIDAPI free tier = 500 req/month, so re-running test_iteration3.py is cheap (most calls cache-hit). EXPO_BACKEND_URL was not set in env when invoking pytest; falls back to EXPO_PUBLIC_BACKEND_URL or hardcoded preview URL. To run: `EXPO_BACKEND_URL=https://mobile-lab-85.preview.emergentagent.com pytest backend/tests/ -v`.",
+  "rca_of_issue": "N/A — no bugs found in iteration 3 scope. Pre-existing tz-naive datetime bug in cached_get was already fixed before this run (verified by backend.err.log showing reload and subsequent 200 OKs on standings/matches endpoints)."
+}

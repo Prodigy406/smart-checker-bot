@@ -11,7 +11,9 @@ import uuid
 from datetime import datetime, timezone, timedelta
 
 ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / '.env')
+load_dotenv(ROOT_DIR / '.env', override=True)
+
+from services import sportapi7 as sa7
 
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
@@ -275,21 +277,75 @@ async def get_leagues():
 @api_router.get("/matches")
 async def get_matches(status: Optional[str] = None, league: Optional[str] = None, date: Optional[str] = None):
     items = MATCHES
+
+    # If real API is enabled, try to augment/replace
+    if sa7.is_enabled():
+        real_items: List[Dict[str, Any]] = []
+        if status == "live" or status is None:
+            live = await sa7.fetch_live_matches(db)
+            if live:
+                real_items.extend(live)
+        if date and league:
+            sched = await sa7.fetch_scheduled_for_league(db, league, date)
+            if sched:
+                real_items.extend(sched)
+        elif date:
+            # fetch for each tracked league
+            for lg in sa7.LEAGUE_MAP.keys():
+                sched = await sa7.fetch_scheduled_for_league(db, lg, date)
+                if sched:
+                    real_items.extend(sched)
+        # de-dup by id
+        seen = set()
+        merged: List[Dict[str, Any]] = []
+        for m in real_items:
+            if m["id"] in seen:
+                continue
+            seen.add(m["id"])
+            merged.append(m)
+        if merged:
+            items = merged  # type: ignore[assignment]
+
     if status:
         items = [m for m in items if m["status"] == status]
     if league:
         items = [m for m in items if m["league_id"] == league]
     if date:
-        # date format: YYYY-MM-DD; match by kickoff date (UTC)
         items = [m for m in items if m["kickoff"][:10] == date]
-    return {"matches": [expand_match(m) for m in items]}
+    # If items came from real API they're already expanded; mock items need expansion
+    out = []
+    for m in items:
+        if "home_team" in m and isinstance(m.get("home_team"), dict):
+            out.append(m)
+        else:
+            out.append(expand_match(m))
+    return {"matches": out}
 
 @api_router.get("/matches/{match_id}")
 async def get_match(match_id: str):
+    # Real API id format: sa7-{id}
+    if sa7.is_enabled() and match_id.startswith("sa7-"):
+        try:
+            sa7_id = int(match_id.split("-", 1)[1])
+            real = await sa7.fetch_event_detail(db, sa7_id)
+            if real:
+                return {"match": real}
+        except Exception:
+            pass
     m = next((x for x in MATCHES if x["id"] == match_id), None)
     if not m:
         raise HTTPException(404, "Match not found")
     return {"match": expand_match(m)}
+
+@api_router.get("/admin/api-status")
+async def api_status():
+    """Quick status: is real API enabled and reachable?"""
+    return {
+        "enabled": sa7.is_enabled(),
+        "has_key": bool(os.environ.get("RAPIDAPI_KEY")),
+        "host": sa7.API_HOST,
+        "leagues_mapped": list(sa7.LEAGUE_MAP.keys()),
+    }
 
 @api_router.get("/news")
 async def get_news(category: Optional[str] = None):
@@ -312,6 +368,10 @@ async def get_scorers(league: str = "epl"):
 
 @api_router.get("/stats/standings")
 async def get_standings(league: str = "epl"):
+    if sa7.is_enabled():
+        real = await sa7.fetch_standings(db, league)
+        if real:
+            return {"league": league, "standings": real}
     rows = STANDINGS.get(league, [])
     return {"league": league, "standings": [{**r, "team_obj": expand_team(r["team"])} for r in rows]}
 
