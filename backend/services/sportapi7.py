@@ -25,6 +25,7 @@ LEAGUE_MAP: Dict[str, Dict[str, int]] = {
     "laliga": {"tournament": 8,   "season": 77559, "category": 32},   # LaLiga
     "seriea": {"tournament": 23,  "season": 95836, "category": 31},   # Serie A
     "ucl":    {"tournament": 7,   "season": 96518, "category": 1465}, # UCL
+    "wc":     {"tournament": 16,  "season": 58210, "category": 1468}, # FIFA World Cup 2026
 }
 
 
@@ -197,23 +198,29 @@ async def fetch_standings(db, our_league_id: str) -> Optional[List[Dict[str, Any
     standings = data.get("standings", [])
     if not standings:
         return None
-    rows = standings[0].get("rows", [])
+
     out = []
-    for r in rows:
-        t = r.get("team") or {}
-        team_our = _team_to_our(t)
-        team_our["league"] = our_league_id
-        out.append({
-            "team": team_our["id"],
-            "played": r.get("matches", 0),
-            "won": r.get("wins", 0),
-            "drawn": r.get("draws", 0),
-            "lost": r.get("losses", 0),
-            "gf": r.get("scoresFor", 0),
-            "ga": r.get("scoresAgainst", 0),
-            "points": r.get("points", 0),
-            "team_obj": team_our,
-        })
+    # Flatten all groups (cup formats) or just league rows
+    for group in standings:
+        group_name = group.get("name") or ""
+        is_group = (group.get("tournament") or {}).get("groupName") or "Group" in group_name
+        rows = group.get("rows", [])
+        for r in rows:
+            t = r.get("team") or {}
+            team_our = _team_to_our(t)
+            team_our["league"] = our_league_id
+            out.append({
+                "team": team_our["id"],
+                "played": r.get("matches", 0),
+                "won": r.get("wins", 0),
+                "drawn": r.get("draws", 0),
+                "lost": r.get("losses", 0),
+                "gf": r.get("scoresFor", 0),
+                "ga": r.get("scoresAgainst", 0),
+                "points": r.get("points", 0),
+                "group": group_name if is_group else None,
+                "team_obj": team_our,
+            })
     return out
 
 

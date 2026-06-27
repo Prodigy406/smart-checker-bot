@@ -25,6 +25,7 @@ api_router = APIRouter(prefix="/api")
 # ---------------- DATA (Mock football data) ----------------
 
 LEAGUES = [
+    {"id": "wc", "name_ar": "كأس العالم", "name_en": "FIFA World Cup", "country_ar": "العالم", "country_en": "World", "color": "#D20A11"},
     {"id": "spl", "name_ar": "دوري روشن السعودي", "name_en": "Saudi Pro League", "country_ar": "السعودية", "country_en": "Saudi Arabia", "color": "#0E7C3A"},
     {"id": "epl", "name_ar": "الدوري الإنجليزي الممتاز", "name_en": "Premier League", "country_ar": "إنجلترا", "country_en": "England", "color": "#3D195B"},
     {"id": "laliga", "name_ar": "الدوري الإسباني", "name_en": "La Liga", "country_ar": "إسبانيا", "country_en": "Spain", "color": "#EE8707"},

@@ -87,6 +87,7 @@ export type StandingRow = {
   gf: number;
   ga: number;
   points: number;
+  group?: string | null;
   team_obj: Team;
 };
 

@@ -92,35 +92,57 @@ export default function StatsScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.brandPrimary} />}
         >
           {tab === "standings" ? (
-            <View style={[styles.table, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}>
-              {/* Header row */}
-              <View style={[styles.row, styles.tableHead, { borderBottomColor: colors.border, flexDirection: isRTL ? "row-reverse" : "row" }]}>
-                <Text style={[styles.colRank, { color: colors.onSurfaceTertiary }]}>#</Text>
-                <Text style={[styles.colTeam, { color: colors.onSurfaceTertiary, textAlign: isRTL ? "right" : "left" }]}>{t("team")}</Text>
-                <Text style={[styles.colNum, { color: colors.onSurfaceTertiary }]}>{t("played")}</Text>
-                <Text style={[styles.colNum, { color: colors.onSurfaceTertiary }]}>{t("won")}</Text>
-                <Text style={[styles.colNum, { color: colors.onSurfaceTertiary }]}>{t("drawn")}</Text>
-                <Text style={[styles.colNum, { color: colors.onSurfaceTertiary }]}>{t("lost")}</Text>
-                <Text style={[styles.colNum, { color: colors.onSurface, fontWeight: "900" }]}>{t("points")}</Text>
-              </View>
-              {standings.map((s, idx) => {
-                const name = language === "ar" ? s.team_obj.name_ar : s.team_obj.name_en;
-                return (
-                  <View key={s.team} style={[styles.row, { borderBottomColor: colors.divider, flexDirection: isRTL ? "row-reverse" : "row" }]} testID={`standing-row-${s.team}`}>
-                    <Text style={[styles.colRank, { color: colors.onSurfaceSecondary, fontWeight: "800" }]}>{idx + 1}</Text>
-                    <View style={[styles.colTeam, { flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 8 }]}>
-                      <TeamCrest teamId={s.team} name={s.team_obj.short} color={s.team_obj.color} size={26} />
-                      <Text style={{ color: colors.onSurface, fontSize: 13, fontWeight: "700", flexShrink: 1 }} numberOfLines={1}>{name}</Text>
+            (() => {
+              // Group by `group` if present (e.g., World Cup)
+              const groups = new Map<string, typeof standings>();
+              for (const s of standings) {
+                const k = s.group || "__main__";
+                if (!groups.has(k)) groups.set(k, [] as any);
+                groups.get(k)!.push(s);
+              }
+              const groupKeys = Array.from(groups.keys());
+              const hasGroups = groupKeys.length > 1 || (groupKeys[0] && groupKeys[0] !== "__main__");
+
+              const renderTable = (rows: typeof standings, groupLabel?: string) => (
+                <View key={groupLabel || "main"} style={[styles.table, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border, marginBottom: 12 }]}>
+                  {groupLabel && (
+                    <View style={[styles.groupHeader, { backgroundColor: colors.brandTertiary }]}>
+                      <Text style={[styles.groupHeaderText, { color: colors.onBrandTertiary }]}>{groupLabel}</Text>
                     </View>
-                    <Text style={[styles.colNum, { color: colors.onSurfaceSecondary }]}>{s.played}</Text>
-                    <Text style={[styles.colNum, { color: colors.onSurfaceSecondary }]}>{s.won}</Text>
-                    <Text style={[styles.colNum, { color: colors.onSurfaceSecondary }]}>{s.drawn}</Text>
-                    <Text style={[styles.colNum, { color: colors.onSurfaceSecondary }]}>{s.lost}</Text>
-                    <Text style={[styles.colNum, { color: colors.brandPrimary, fontWeight: "900" }]}>{s.points}</Text>
+                  )}
+                  <View style={[styles.row, styles.tableHead, { borderBottomColor: colors.border, flexDirection: isRTL ? "row-reverse" : "row" }]}>
+                    <Text style={[styles.colRank, { color: colors.onSurfaceTertiary }]}>#</Text>
+                    <Text style={[styles.colTeam, { color: colors.onSurfaceTertiary, textAlign: isRTL ? "right" : "left" }]}>{t("team")}</Text>
+                    <Text style={[styles.colNum, { color: colors.onSurfaceTertiary }]}>{t("played")}</Text>
+                    <Text style={[styles.colNum, { color: colors.onSurfaceTertiary }]}>{t("won")}</Text>
+                    <Text style={[styles.colNum, { color: colors.onSurfaceTertiary }]}>{t("drawn")}</Text>
+                    <Text style={[styles.colNum, { color: colors.onSurfaceTertiary }]}>{t("lost")}</Text>
+                    <Text style={[styles.colNum, { color: colors.onSurface, fontWeight: "900" }]}>{t("points")}</Text>
                   </View>
-                );
-              })}
-            </View>
+                  {rows.map((s, idx) => {
+                    const name = language === "ar" ? s.team_obj.name_ar : s.team_obj.name_en;
+                    return (
+                      <View key={`${groupLabel || ""}-${s.team}`} style={[styles.row, { borderBottomColor: colors.divider, flexDirection: isRTL ? "row-reverse" : "row" }]} testID={`standing-row-${s.team}`}>
+                        <Text style={[styles.colRank, { color: colors.onSurfaceSecondary, fontWeight: "800" }]}>{idx + 1}</Text>
+                        <View style={[styles.colTeam, { flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 8 }]}>
+                          <TeamCrest teamId={s.team} name={s.team_obj.short} color={s.team_obj.color} size={26} />
+                          <Text style={{ color: colors.onSurface, fontSize: 13, fontWeight: "700", flexShrink: 1 }} numberOfLines={1}>{name}</Text>
+                        </View>
+                        <Text style={[styles.colNum, { color: colors.onSurfaceSecondary }]}>{s.played}</Text>
+                        <Text style={[styles.colNum, { color: colors.onSurfaceSecondary }]}>{s.won}</Text>
+                        <Text style={[styles.colNum, { color: colors.onSurfaceSecondary }]}>{s.drawn}</Text>
+                        <Text style={[styles.colNum, { color: colors.onSurfaceSecondary }]}>{s.lost}</Text>
+                        <Text style={[styles.colNum, { color: colors.brandPrimary, fontWeight: "900" }]}>{s.points}</Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              );
+
+              return hasGroups
+                ? groupKeys.map(k => renderTable(groups.get(k)!, k === "__main__" ? undefined : k))
+                : renderTable(standings);
+            })()
           ) : (
             <View style={[styles.table, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}>
               <View style={[styles.row, styles.tableHead, { borderBottomColor: colors.border, flexDirection: isRTL ? "row-reverse" : "row" }]}>
@@ -174,4 +196,6 @@ const styles = StyleSheet.create({
   colRank: { width: 26, fontSize: 11, textAlign: "center", fontWeight: "700" },
   colTeam: { flex: 1, fontSize: 12, fontWeight: "700" },
   colNum: { width: 36, fontSize: 12, textAlign: "center", fontWeight: "700" },
+  groupHeader: { paddingHorizontal: 12, paddingVertical: 8 },
+  groupHeaderText: { fontSize: 13, fontWeight: "900", letterSpacing: 0.5 },
 });
