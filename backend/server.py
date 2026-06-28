@@ -19,7 +19,7 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-app = FastAPI(title="Al-Safara API")
+app = FastAPI(title="Whistle API")
 api_router = APIRouter(prefix="/api")
 
 # ---------------- DATA (Mock football data) ----------------
@@ -138,7 +138,7 @@ NEWS = [
      "body_en": "In a heated clash at Kingdom Arena, Al-Hilal defeated their traditional rivals Al-Nassr 2-1 in the Saudi Pro League. Serbian striker Mitrović scored two decisive goals to lead his team to a crucial result that strengthens their position at the top of the table.\n\nCristiano Ronaldo had equalized for Al-Nassr in the first half, before Neymar returned to make the difference.",
      "image": "https://images.pexels.com/photos/1657324/pexels-photo-1657324.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
      "published": iso(_NOW - timedelta(minutes=22)),
-     "source_ar": "الصافرة", "source_en": "Al-Safara"},
+     "source_ar": "Whistle", "source_en": "Whistle"},
     {"id": "n2", "category": "transfer", "title_ar": "مبابي يفتتح مشواره في ريال مدريد بصلصة كلاسيكية", "title_en": "Mbappé opens Real Madrid journey with classic flair",
      "summary_ar": "النجم الفرنسي يسجل هدفه الأول في الكلاسيكو ويعزز رصيد ريال مدريد.",
      "summary_en": "The French star scores his first El Clásico goal and boosts Real Madrid.",
@@ -154,7 +154,7 @@ NEWS = [
      "body_en": "Under the new manager, Liverpool have become defensively solid while maintaining their attacking identity. Mohamed Salah plays a deeper role, creating chances rather than just finishing them.",
      "image": "https://images.unsplash.com/photo-1770631070032-96792c844e73?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTB8MHwxfHNlYXJjaHwxfHxNb2hhbWVkJTIwU2FsYWglMjBMaXZlcnBvb2wlMjBmb290YmFsbCUyMHBsYXllcnxlbnwwfHx8fDE3ODI1ODExNjZ8MA&ixlib=rb-4.1.0&q=85&w=940",
      "published": iso(_NOW - timedelta(hours=3)),
-     "source_ar": "الصافرة", "source_en": "Al-Safara"},
+     "source_ar": "Whistle", "source_en": "Whistle"},
     {"id": "n4", "category": "breaking", "title_ar": "إصابة قوية تبعد نجم مانشستر سيتي عن الملاعب لأسابيع", "title_en": "Serious injury sidelines Manchester City star for weeks",
      "summary_ar": "ضربة موجعة لجوارديولا قبل مواجهة ريال مدريد في دوري الأبطال.",
      "summary_en": "A painful blow for Guardiola before facing Real Madrid in the Champions League.",
